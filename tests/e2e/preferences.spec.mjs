@@ -33,7 +33,6 @@ test('language and text size persist across auth, landing and dashboard pages', 
 test('theme persists through reload and navigation including auth pages', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Toggle theme' }).click();
-  await page.getByRole('menuitem', { name: 'Dark' }).click();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/dark/);

@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => ({ db: undefined, getUser: vi.fn(), setSession: v
 vi.mock('@/lib/db/drizzle', () => ({ db: mocks.db }));
 vi.mock('@/lib/db/queries', async (importOriginal) => ({
   ...await importOriginal(),
-  getUser: mocks.getUser
+  getUser: mocks.getUser,
+  getUserEffect: (await import('effect')).Effect.promise(() => mocks.getUser())
 }));
 vi.mock('@/lib/auth/session', async (importOriginal) => ({
   ...await importOriginal(),
