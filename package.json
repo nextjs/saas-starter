@@ -10,7 +10,8 @@
     "db:seed": "npx tsx lib/db/seed.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
@@ -52,8 +53,12 @@
     "zod": "^3.24.4"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "^1.65.0",
     "@types/nodemailer": "^8.0.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.31",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "msw": "^2.15.0",
     "vitest": "^3.2.7"
   }

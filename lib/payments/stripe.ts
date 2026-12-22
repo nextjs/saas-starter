@@ -32,7 +32,7 @@ export const StripeLive = Layer.succeed(
 );
 
 const callStripe = <A>(f: (client: Stripe) => PromiseLike<A>) =>
-  StripeClient.use((service) => service.use(f));
+  Effect.flatMap(StripeClient, (service) => service.use(f));
 
 const checkoutSessionEffect = (team: Team, user: User, priceId: string) =>
   callStripe((client) =>
