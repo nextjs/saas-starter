@@ -64,7 +64,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## Commands
 
-Use pnpm. `pnpm lint` runs ESLint (Next + react-hooks rules; pre-existing issues are warnings); `pnpm build` is the type check.
+Use pnpm. `pnpm lint` runs ESLint (Next + react-hooks rules; pre-existing issues are warnings; file size, function length, nesting depth and `console.log` are errors, see `eslint.config.mjs`); `pnpm build` is the type check.
 
 ```bash
 pnpm dev                                   # Next.js dev server (Turbopack)
