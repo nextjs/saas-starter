@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { signToken, verifyToken } from '@/lib/auth/session';
+import { SESSION_DURATION_MS } from '@/lib/auth/constants';
 
 const protectedRoutes = '/dashboard';
 
@@ -18,18 +19,18 @@ export async function proxy(request: NextRequest) {
   if (sessionCookie && request.method === 'GET') {
     try {
       const parsed = await verifyToken(sessionCookie.value);
-      const expiresInOneDay = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
 
       res.cookies.set({
         name: 'session',
         value: await signToken({
           ...parsed,
-          expires: expiresInOneDay.toISOString()
+          expires: expiresAt.toISOString()
         }),
         httpOnly: true,
         secure: true,
         sameSite: 'lax',
-        expires: expiresInOneDay
+        expires: expiresAt
       });
     } catch (error) {
       console.error('Error updating session:', error);

@@ -9,6 +9,8 @@ import { UnauthenticatedError } from '@/lib/effect/errors';
 import { runOrThrow } from '@/lib/effect/run';
 import { Db, SessionStore } from '@/lib/effect/services';
 
+const ACTIVITY_LOG_LIMIT = 10;
+
 export const getUserEffect = Effect.gen(function* () {
   const sessions = yield* SessionStore;
   const database = yield* Db;
@@ -150,7 +152,7 @@ const getActivityLogsEffect = Effect.gen(function* () {
       .leftJoin(people, eq(peopleRoles.peopleId, people.id))
       .where(eq(activityLogs.peopleRolesId, user.id))
       .orderBy(desc(activityLogs.timestamp))
-      .limit(10)
+      .limit(ACTIVITY_LOG_LIMIT)
   );
 });
 

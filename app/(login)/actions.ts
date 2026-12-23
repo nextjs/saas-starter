@@ -18,7 +18,7 @@ import {
   invitations,
   signupVerifications
 } from '@/lib/db/schema';
-import { ACCOUNT_ROLE_ID, LEADER_ROLE_ID } from '@/lib/auth/constants';
+import { ACCOUNT_ROLE_ID, LEADER_ROLE_ID, SIGNUP_TOKEN_TTL_MS } from '@/lib/auth/constants';
 import { setSession } from '@/lib/auth/session';
 import { comparePasswords, hashPassword, newPasswordError } from '@/lib/auth/password';
 import { PASSWORD_MAX_INPUT_LENGTH } from '@/lib/auth/password-policy';
@@ -202,7 +202,7 @@ export const signUp = validatedAction(signUpSchema, async (data) => {
         invitationId,
         priceId: data.redirect === 'checkout' && data.priceId ? data.priceId : null,
         createdAt: now,
-        expiresAt: new Date(now.getTime() + 60 * 60 * 1000)
+        expiresAt: new Date(now.getTime() + SIGNUP_TOKEN_TTL_MS)
       };
       yield* database.use((d) =>
         d.delete(signupVerifications).where(lt(signupVerifications.expiresAt, now))

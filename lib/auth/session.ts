@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { InvalidSessionError } from '@/lib/effect/errors';
+import { SESSION_DURATION_MS } from '@/lib/auth/constants';
 
 const key = new TextEncoder().encode(process.env.AUTH_SECRET);
 export type SessionData = {
@@ -43,15 +44,15 @@ export async function getSession() {
 }
 
 export async function setSession(user: { id: number }) {
-  const expiresInOneDay = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
   const session: SessionData = {
     identity: 'people-role',
     user: { id: user.id },
-    expires: expiresInOneDay.toISOString(),
+    expires: expiresAt.toISOString(),
   };
   const encryptedSession = await signToken(session);
   (await cookies()).set('session', encryptedSession, {
-    expires: expiresInOneDay,
+    expires: expiresAt,
     httpOnly: true,
     secure: true,
     sameSite: 'lax',
