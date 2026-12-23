@@ -91,5 +91,5 @@ This document describes the current implementation in the repository, the produc
 
 - Set production environment variables for PostgreSQL, `AUTH_SECRET`, `BASE_URL`, Resend, and Stripe as applicable. Never point test commands at production data.
 - Email delivery failures are shown to the user and logged without token contents, but there is no queue or retry.
-- The repository has no lint script. Use `pnpm build` for production compilation/type-checking, `pnpm test` for Vitest, and `pnpm test:e2e` with a dedicated test database and Mailpit for browser coverage.
+- Use `pnpm lint` for ESLint (`eslint.config.mjs`; existing `any`/`prefer-const` issues are warnings), `pnpm build` for production compilation/type-checking, `pnpm test` for Vitest, and `pnpm test:e2e` with a dedicated test database and Mailpit for browser coverage.
 - `todo.md` is separate user-maintained planning material; this architecture summary does not replace or rewrite it.
