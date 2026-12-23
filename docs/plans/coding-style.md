@@ -1,5 +1,7 @@
 # Apply coding-style rules across the codebase
 
+**Status:** Done (2026-12-23). Branch `ref/coding-style`, steps 1–9 complete.
+
 ## Context
 
 `.claude/rules/common/coding-style.md` sets: files under 800 lines (soft), functions under 50 lines, nesting under 5 levels, no magic numbers, no mutation, no debug logging, explicit error handling. A read-only survey of the 72 source files shows the code is mostly compliant. Gaps are listed below. Scope chosen: core fixes, long functions, and lint enforcement. Branch: `ref/coding-style`.
@@ -43,3 +45,11 @@ Commit per step using `refactor:` / `chore:` messages.
 
 - Schema split: circular imports between table files; keep relations/views in a file that imports tables.
 - Splitting `actions.ts`: files marked `'use server'` may only export async functions, so helper modules must not carry that directive or export non-async values from it.
+
+## Not covered
+
+- No visual check of the UI changes in a browser. They were verified by `tsc`, `pnpm build`, unit tests and the 16 e2e tests, which passed against a local PostgreSQL.
+- `pgView` builders in `lib/db/schema/quotes-orders.ts` stay over 50 lines (52 and 53). They are declarative SQL views, so `max-lines-per-function` is off for that file.
+- 9 pre-existing lint warnings remain: `no-explicit-any` in `lib/auth/middleware.ts` and 5 unused `error` catch variables in `lib/db/setup.ts`.
+- Immutability was not audited beyond the `prefer-const` fixes.
+- `tests/**` is exempt from the size rules.
