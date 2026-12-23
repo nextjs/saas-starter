@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Expert code reviiew specialist. Upon request reviews code for quality, security, and maintainability. Upon request use after writing or modifying code.
+description: Expert code review specialist. Upon request reviews code for quality, security, and maintainability. Upon request use after writing or modifying code.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
