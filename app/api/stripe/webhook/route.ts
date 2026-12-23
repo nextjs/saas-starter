@@ -27,7 +27,8 @@ export async function POST(request: NextRequest) {
       await handleSubscriptionChange(subscription);
       break;
     default:
-      console.log(`Unhandled event type ${event.type}`);
+      // Other event types are intentionally ignored.
+      break;
   }
 
   return NextResponse.json({ received: true });

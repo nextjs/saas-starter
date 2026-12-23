@@ -11,16 +11,18 @@ import { runOrThrow } from '@/lib/effect/run';
 export type ActionState = {
   error?: string;
   success?: string;
-  [key: string]: any; // This allows for additional properties
+  // Actions that redirect return void/undefined; a looser type would break every useActionState caller.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [key: string]: any;
 };
 
-type ValidatedActionFunction<S extends z.ZodType<any, any>, T> = (
+type ValidatedActionFunction<S extends z.ZodTypeAny, T> = (
   data: z.infer<S>,
   formData: FormData
 ) => Promise<T>;
 
 /** Parses form data with `schema`; fails with the first issue as a `ValidationError`. */
-export const parseFormEffect = <S extends z.ZodType<any, any>>(schema: S, formData: FormData) =>
+export const parseFormEffect = <S extends z.ZodTypeAny>(schema: S, formData: FormData) =>
   Effect.suspend(() => {
     const result = schema.safeParse(Object.fromEntries(formData));
     return result.success
@@ -62,7 +64,7 @@ const translateValidationError = (issue: z.ZodIssue) =>
 const validationState = (error: ValidationError) =>
   translateValidationError(error.issue).pipe(Effect.map((message) => ({ state: { error: message } })));
 
-export function validatedAction<S extends z.ZodType<any, any>, T>(
+export function validatedAction<S extends z.ZodTypeAny, T>(
   schema: S,
   action: ValidatedActionFunction<S, T>
 ) {
@@ -79,13 +81,13 @@ export function validatedAction<S extends z.ZodType<any, any>, T>(
   };
 }
 
-type ValidatedActionWithUserFunction<S extends z.ZodType<any, any>, T> = (
+type ValidatedActionWithUserFunction<S extends z.ZodTypeAny, T> = (
   data: z.infer<S>,
   formData: FormData,
   user: User
 ) => Promise<T>;
 
-export function validatedActionWithUser<S extends z.ZodType<any, any>, T>(
+export function validatedActionWithUser<S extends z.ZodTypeAny, T>(
   schema: S,
   action: ValidatedActionWithUserFunction<S, T>
 ) {
