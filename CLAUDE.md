@@ -72,7 +72,7 @@ pnpm build                                 # production build + type checking
 pnpm test                                  # Vitest (everything except tests/e2e)
 pnpm test -- tests/session.test.mjs        # one test file
 pnpm test -- -t "test name"                # one test by name
-pnpm db:generate && pnpm db:migrate        # after editing lib/db/schema.ts
+pnpm db:generate && pnpm db:migrate        # after editing lib/db/schema/
 pnpm db:seed                               # seeds test@test.com / admin123
 ```
 
@@ -94,7 +94,7 @@ pnpm db:seed                               # seeds test@test.com / admin123
 
 ## Database and migrations
 
-- `lib/db/schema.ts` is canonical for both the SaaS domain (people/roles/teams/invitations/activity) and the vehicle/quote/order domain. Many tables use `tb_*` names and there are SQL views (`vw_*`) created in hand-written migrations.
+- `lib/db/schema/` is canonical, split by domain: `identity.ts` (people/roles/systems/menus/addresses), `vehicles.ts`, `quotes-orders.ts`, `saas.ts` (teams/invitations/activity, relations, `ActivityType`); import everything from `@/lib/db/schema`. Many tables use `tb_*` names and there are SQL views (`vw_*`) created in hand-written migrations.
 - Migrations in `lib/db/migrations` are applied in `meta/_journal.json` order. Hand-written SQL migrations must be registered in the journal, separate statements with `--> statement-breakpoint`, and qualify objects as `"public".` — the test harness (`tests/migrate-schema.mjs`) rewrites `"public".` to the isolated test schema. Keep migrations additive.
 - Preserve team scoping at the query level for membership/invitation operations; Leader-only operations lock team/membership rows inside a transaction before mutating, and activity entries use the `ActivityType` enum.
 
