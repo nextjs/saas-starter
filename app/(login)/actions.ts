@@ -126,7 +126,7 @@ export const signIn = validatedAction(signInSchema, async (data, formData) => {
     })
   );
 
-  if ('state' in outcome) return outcome.state;
+  if (outcome.state) return outcome.state;
 
   const redirectTo = formData.get('redirect') as string | null;
   if (redirectTo === 'checkout') {
@@ -389,7 +389,7 @@ export const completeSignUp = validatedAction(completeSignUpSchema, async ({ tok
     })
   );
 
-  if ('state' in result) return result.state;
+  if (result.state) return result.state;
   const { createdUser, createdTeam, priceId } = result.created;
 
   await setSession(createdUser);

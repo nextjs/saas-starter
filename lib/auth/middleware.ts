@@ -11,9 +11,7 @@ import { runOrThrow } from '@/lib/effect/run';
 export type ActionState = {
   error?: string;
   success?: string;
-  // Actions that redirect return void/undefined; a looser type would break every useActionState caller.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  [key: string]: any;
+  email?: string;
 };
 
 type ValidatedActionFunction<S extends z.ZodTypeAny, T> = (
