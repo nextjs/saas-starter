@@ -2,27 +2,19 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, Pause, Play, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 
 import { Button } from "@/components/ui/button";
 
 const ROTATION_INTERVAL = 10000;
 
-export function DashboardWelcomeCarousel() {
-  const t = useTranslations("Introduction");
-  const [emblaRef, emblaApi] = useEmblaCarousel({
-    loop: false,
-    breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } },
-  });
+type EmblaApi = ReturnType<typeof useEmblaCarousel>[1];
+
+function useCarouselSelection(emblaApi: EmblaApi) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [snapCount, setSnapCount] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(true);
-  const [pageVisible, setPageVisible] = useState(false);
 
   const updateSelection = useCallback(() => {
     if (!emblaApi) return;
@@ -42,6 +34,14 @@ export function DashboardWelcomeCarousel() {
     };
   }, [emblaApi, updateSelection]);
 
+  return { selectedIndex, snapCount };
+}
+
+/** Advances the carousel on a timer unless `suspended`, motion is reduced, or the page is hidden. */
+function useAutoRotation(emblaApi: EmblaApi, selectedIndex: number, suspended: boolean) {
+  const [reducedMotion, setReducedMotion] = useState(true);
+  const [pageVisible, setPageVisible] = useState(false);
+
   useEffect(() => {
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const updateMotion = () => setReducedMotion(motionPreference.matches);
@@ -57,7 +57,7 @@ export function DashboardWelcomeCarousel() {
   }, []);
 
   useEffect(() => {
-    if (!emblaApi || paused || hovered || focused || reducedMotion || !pageVisible) {
+    if (!emblaApi || suspended || reducedMotion || !pageVisible) {
       return;
     }
 
@@ -69,12 +69,249 @@ export function DashboardWelcomeCarousel() {
       }
     }, ROTATION_INTERVAL);
     return () => window.clearTimeout(timer);
-  }, [emblaApi, selectedIndex, paused, hovered, focused, reducedMotion, pageVisible]);
+  }, [emblaApi, selectedIndex, suspended, reducedMotion, pageVisible]);
 
-  const goToSlide = useCallback(
-    (index: number) => emblaApi?.scrollTo(index),
-    [emblaApi],
+  return reducedMotion;
+}
+
+function Slide({
+  position,
+  selectedIndex,
+  children,
+}: {
+  position: number;
+  selectedIndex: number;
+  children: ReactNode;
+}) {
+  const t = useTranslations("Introduction");
+  return (
+    <article
+      role="group"
+      aria-roledescription={t("slideDescription")}
+      aria-label={`${t("slideLabel")} ${position}`}
+      aria-hidden={selectedIndex !== position - 1}
+      className="min-w-0 flex-[0_0_100%]"
+    >
+      {children}
+    </article>
   );
+}
+
+function IntroSlide() {
+  const t = useTranslations("Introduction");
+  return (
+    <div className="grid items-center gap-6">
+      <div>
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-orange-600 dark:text-orange-400">
+          {t("eyebrow")}
+        </p>
+        <h1 className="mt-4 text-3xl font-bold tracking-tight text-gray-900 dark:text-foreground sm:text-4xl">
+          {t("headline")}
+          <span className="block text-orange-500">
+            {t("headlineAccent")}
+          </span>
+        </h1>
+        <p className="mt-5 max-w-2xl text-base leading-7 text-gray-600 dark:text-muted-foreground">
+          {t("lead")}
+        </p>
+      </div>
+      <figure className="overflow-hidden rounded-3xl border border-border bg-card shadow-xl">
+        <Image
+          src="/images/introduction/prolerizer-new.jpeg"
+          alt={t("modernImageAlt")}
+          width={563}
+          height={452}
+          priority
+          sizes="(min-width: 1024px) 44rem, 80vw"
+          className="aspect-[16/9] w-full object-cover"
+        />
+        <figcaption className="flex items-center gap-3 p-5 text-sm font-medium text-gray-700 dark:text-foreground">
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-full bg-orange-500"
+            aria-hidden="true"
+          />
+          {t("imageCaption")}
+        </figcaption>
+      </figure>
+    </div>
+  );
+}
+
+function StorySlide() {
+  const t = useTranslations("Introduction");
+  return (
+    <div className="grid gap-6">
+      <div className="grid grid-cols-2 items-start gap-4">
+        <figure className="overflow-hidden rounded-2xl border border-border bg-muted">
+          <Image
+            src="/images/introduction/prolerizer.jpeg"
+            alt={t("historicPlantAlt")}
+            width={517}
+            height={415}
+            sizes="(min-width: 1024px) 22rem, 40vw"
+            className="aspect-[4/3] w-full object-cover"
+          />
+        </figure>
+        <figure className="mt-8 overflow-hidden rounded-2xl border border-border bg-muted sm:mt-12">
+          <Image
+            src="/images/introduction/prolerizer2.jpeg"
+            alt={t("historicYardAlt")}
+            width={600}
+            height={480}
+            sizes="(min-width: 1024px) 22rem, 40vw"
+            className="aspect-[4/3] w-full object-cover"
+          />
+        </figure>
+      </div>
+      <div>
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-orange-600 dark:text-orange-400">
+          {t("storyEyebrow")}
+        </p>
+        <h2 className="mt-4 text-3xl font-bold tracking-tight text-gray-900 dark:text-foreground sm:text-4xl">
+          {t("storyTitle")}
+        </h2>
+        <p className="mt-5 text-base leading-7 text-gray-600 dark:text-muted-foreground">
+          {t("storyFirst")}
+        </p>
+        <p className="mt-4 text-base leading-7 text-gray-600 dark:text-muted-foreground">
+          {t("storySecond")}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function CtaSlide() {
+  const t = useTranslations("Introduction");
+  return (
+    <div className="flex min-h-[25.6rem] items-center">
+      <div className="w-full rounded-3xl border border-orange-200 bg-orange-50 p-6 dark:border-orange-900 dark:bg-orange-950/30 sm:p-9">
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-orange-700 dark:text-orange-400">
+          {t("ctaEyebrow")}
+        </p>
+        <h2 className="mt-4 break-words text-3xl font-bold tracking-tight text-gray-900 dark:text-foreground sm:text-4xl">
+          {t("ctaTitle")}
+        </h2>
+        <p className="mt-5 text-base leading-7 text-gray-600 dark:text-muted-foreground">
+          {t("ctaDescription")}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function SlideDots({
+  emblaApi,
+  selectedIndex,
+  snapCount,
+}: {
+  emblaApi: EmblaApi;
+  selectedIndex: number;
+  snapCount: number;
+}) {
+  const t = useTranslations("Introduction");
+  return (
+    <div className="flex items-center gap-2">
+      {Array.from({ length: snapCount }, (_, index) => (
+        <button
+          key={index}
+          type="button"
+          onClick={() => emblaApi?.scrollTo(index)}
+          aria-label={`${t("slideLabel")} ${index + 1}`}
+          aria-current={selectedIndex === index ? "true" : undefined}
+          className={`h-2.5 rounded-full transition-all ${
+            selectedIndex === index
+              ? "w-6 bg-orange-600 dark:bg-orange-400"
+              : "w-2.5 bg-gray-300 hover:bg-gray-400 dark:bg-gray-600 dark:hover:bg-gray-500"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function StepButton({
+  onClick,
+  disabled,
+  label,
+  icon: Icon,
+}: {
+  onClick: () => void;
+  disabled: boolean;
+  label: string;
+  icon: LucideIcon;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+    >
+      <Icon aria-hidden="true" />
+    </Button>
+  );
+}
+
+function CarouselControls({
+  emblaApi,
+  selectedIndex,
+  snapCount,
+  paused,
+  showPause,
+  onTogglePause,
+}: {
+  emblaApi: EmblaApi;
+  selectedIndex: number;
+  snapCount: number;
+  paused: boolean;
+  showPause: boolean;
+  onTogglePause: () => void;
+}) {
+  const t = useTranslations("Introduction");
+  return (
+    <div className="mt-6 flex items-center justify-between gap-4">
+      {showPause && (
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          onClick={onTogglePause}
+          aria-label={paused ? t("carouselResume") : t("carouselPause")}
+        >
+          {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+        </Button>
+      )}
+      <StepButton
+        onClick={() => emblaApi?.scrollPrev()}
+        disabled={selectedIndex === 0}
+        label={t("carouselPrevious")}
+        icon={ArrowLeft}
+      />
+      <SlideDots emblaApi={emblaApi} selectedIndex={selectedIndex} snapCount={snapCount} />
+      <StepButton
+        onClick={() => emblaApi?.scrollNext()}
+        disabled={selectedIndex === snapCount - 1}
+        label={t("carouselNext")}
+        icon={ArrowRight}
+      />
+    </div>
+  );
+}
+
+export function DashboardWelcomeCarousel() {
+  const t = useTranslations("Introduction");
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    loop: false,
+    breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } },
+  });
+  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const { selectedIndex, snapCount } = useCarouselSelection(emblaApi);
+  const reducedMotion = useAutoRotation(emblaApi, selectedIndex, paused || hovered || focused);
 
   return (
     <section
@@ -90,169 +327,26 @@ export function DashboardWelcomeCarousel() {
     >
       <div className="overflow-hidden" ref={emblaRef} onTouchStart={() => setPaused(true)}>
         <div className="flex touch-pan-y">
-          <article
-            role="group"
-            aria-roledescription={t("slideDescription")}
-            aria-label={`${t("slideLabel")} 1`}
-            aria-hidden={selectedIndex !== 0}
-            className="min-w-0 flex-[0_0_100%]"
-          >
-            <div className="grid items-center gap-6">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-orange-600 dark:text-orange-400">
-                  {t("eyebrow")}
-                </p>
-                <h1 className="mt-4 text-3xl font-bold tracking-tight text-gray-900 dark:text-foreground sm:text-4xl">
-                  {t("headline")}
-                  <span className="block text-orange-500">
-                    {t("headlineAccent")}
-                  </span>
-                </h1>
-                <p className="mt-5 max-w-2xl text-base leading-7 text-gray-600 dark:text-muted-foreground">
-                  {t("lead")}
-                </p>
-              </div>
-              <figure className="overflow-hidden rounded-3xl border border-border bg-card shadow-xl">
-                <Image
-                  src="/images/introduction/prolerizer-new.jpeg"
-                  alt={t("modernImageAlt")}
-                  width={563}
-                  height={452}
-                  priority
-                  sizes="(min-width: 1024px) 44rem, 80vw"
-                  className="aspect-[16/9] w-full object-cover"
-                />
-                <figcaption className="flex items-center gap-3 p-5 text-sm font-medium text-gray-700 dark:text-foreground">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-orange-500"
-                    aria-hidden="true"
-                  />
-                  {t("imageCaption")}
-                </figcaption>
-              </figure>
-            </div>
-          </article>
-
-          <article
-            role="group"
-            aria-roledescription={t("slideDescription")}
-            aria-label={`${t("slideLabel")} 2`}
-            aria-hidden={selectedIndex !== 1}
-            className="min-w-0 flex-[0_0_100%]"
-          >
-            <div className="grid gap-6">
-              <div className="grid grid-cols-2 items-start gap-4">
-                <figure className="overflow-hidden rounded-2xl border border-border bg-muted">
-                  <Image
-                    src="/images/introduction/prolerizer.jpeg"
-                    alt={t("historicPlantAlt")}
-                    width={517}
-                    height={415}
-                    sizes="(min-width: 1024px) 22rem, 40vw"
-                    className="aspect-[4/3] w-full object-cover"
-                  />
-                </figure>
-                <figure className="mt-8 overflow-hidden rounded-2xl border border-border bg-muted sm:mt-12">
-                  <Image
-                    src="/images/introduction/prolerizer2.jpeg"
-                    alt={t("historicYardAlt")}
-                    width={600}
-                    height={480}
-                    sizes="(min-width: 1024px) 22rem, 40vw"
-                    className="aspect-[4/3] w-full object-cover"
-                  />
-                </figure>
-              </div>
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-orange-600 dark:text-orange-400">
-                  {t("storyEyebrow")}
-                </p>
-                <h2 className="mt-4 text-3xl font-bold tracking-tight text-gray-900 dark:text-foreground sm:text-4xl">
-                  {t("storyTitle")}
-                </h2>
-                <p className="mt-5 text-base leading-7 text-gray-600 dark:text-muted-foreground">
-                  {t("storyFirst")}
-                </p>
-                <p className="mt-4 text-base leading-7 text-gray-600 dark:text-muted-foreground">
-                  {t("storySecond")}
-                </p>
-              </div>
-            </div>
-          </article>
-
-          <article
-            role="group"
-            aria-roledescription={t("slideDescription")}
-            aria-label={`${t("slideLabel")} 3`}
-            aria-hidden={selectedIndex !== 2}
-            className="min-w-0 flex-[0_0_100%]"
-          >
-            <div className="flex min-h-[25.6rem] items-center">
-              <div className="w-full rounded-3xl border border-orange-200 bg-orange-50 p-6 dark:border-orange-900 dark:bg-orange-950/30 sm:p-9">
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-orange-700 dark:text-orange-400">
-                  {t("ctaEyebrow")}
-                </p>
-                <h2 className="mt-4 break-words text-3xl font-bold tracking-tight text-gray-900 dark:text-foreground sm:text-4xl">
-                  {t("ctaTitle")}
-                </h2>
-                <p className="mt-5 text-base leading-7 text-gray-600 dark:text-muted-foreground">
-                  {t("ctaDescription")}
-                </p>
-              </div>
-            </div>
-          </article>
+          <Slide position={1} selectedIndex={selectedIndex}>
+            <IntroSlide />
+          </Slide>
+          <Slide position={2} selectedIndex={selectedIndex}>
+            <StorySlide />
+          </Slide>
+          <Slide position={3} selectedIndex={selectedIndex}>
+            <CtaSlide />
+          </Slide>
         </div>
       </div>
 
-      <div className="mt-6 flex items-center justify-between gap-4">
-        {!reducedMotion && (
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => setPaused((value) => !value)}
-            aria-label={paused ? t("carouselResume") : t("carouselPause")}
-          >
-            {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-          </Button>
-        )}
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          onClick={() => emblaApi?.scrollPrev()}
-          disabled={selectedIndex === 0}
-          aria-label={t("carouselPrevious")}
-        >
-          <ArrowLeft aria-hidden="true" />
-        </Button>
-        <div className="flex items-center gap-2">
-          {Array.from({ length: snapCount }, (_, index) => (
-            <button
-              key={index}
-              type="button"
-              onClick={() => goToSlide(index)}
-              aria-label={`${t("slideLabel")} ${index + 1}`}
-              aria-current={selectedIndex === index ? "true" : undefined}
-              className={`h-2.5 rounded-full transition-all ${
-                selectedIndex === index
-                  ? "w-6 bg-orange-600 dark:bg-orange-400"
-                  : "w-2.5 bg-gray-300 hover:bg-gray-400 dark:bg-gray-600 dark:hover:bg-gray-500"
-              }`}
-            />
-          ))}
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          onClick={() => emblaApi?.scrollNext()}
-          disabled={selectedIndex === snapCount - 1}
-          aria-label={t("carouselNext")}
-        >
-          <ArrowRight aria-hidden="true" />
-        </Button>
-      </div>
+      <CarouselControls
+        emblaApi={emblaApi}
+        selectedIndex={selectedIndex}
+        snapCount={snapCount}
+        paused={paused}
+        showPause={!reducedMotion}
+        onTogglePause={() => setPaused((value) => !value)}
+      />
     </section>
   );
 }

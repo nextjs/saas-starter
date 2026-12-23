@@ -10,7 +10,7 @@ import {
   CardFooter
 } from '@/components/ui/card';
 import { customerPortalAction } from '@/lib/payments/actions';
-import { useActionState } from 'react';
+import { useActionState, type ReactNode } from 'react';
 import type { TeamDataWithMembers, PublicUser } from '@/lib/db/schema';
 import { removeTeamMember, inviteTeamMember } from '@/app/(login)/actions';
 import useSWR from 'swr';
@@ -96,6 +96,79 @@ function TeamMembersSkeleton() {
   );
 }
 
+type TeamMember = TeamDataWithMembers['teamMembers'][number];
+
+function getUserDisplayName(user: PublicUser, unknownLabel: string) {
+  return user.name || user.email || unknownLabel;
+}
+
+function MembersCard({ children }: { children: ReactNode }) {
+  const t = useTranslations('Team');
+  return (
+    <Card className="mb-8">
+      <CardHeader>
+        <CardTitle>{t('members')}</CardTitle>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
+  );
+}
+
+function MemberRow({
+  member,
+  canRemove,
+  removeAction,
+  isRemovePending
+}: {
+  member: TeamMember;
+  canRemove: boolean;
+  removeAction: (formData: FormData) => void;
+  isRemovePending: boolean;
+}) {
+  const t = useTranslations('Team');
+  const displayName = getUserDisplayName(member.user, t('unknownUser'));
+
+  return (
+    <li className="flex items-center justify-between">
+      <div className="flex items-center space-x-4">
+        <Avatar>
+          {/* 
+            This app doesn't save profile images, but here
+            is how you'd show them:
+
+            <AvatarImage
+              src={member.user.image || ''}
+              alt={displayName}
+            />
+          */}
+          <AvatarFallback>
+            {displayName
+              .split(' ')
+              .map((n) => n[0])
+              .join('')}
+          </AvatarFallback>
+        </Avatar>
+        <div>
+          <p className="font-medium">{displayName}</p>
+        </div>
+      </div>
+      {canRemove ? (
+        <form action={removeAction}>
+          <input type="hidden" name="memberId" value={member.id} />
+          <Button
+            type="submit"
+            variant="outline"
+            size="sm"
+            disabled={isRemovePending}
+          >
+            {isRemovePending ? t('removing') : t('remove')}
+          </Button>
+        </form>
+      ) : null}
+    </li>
+  );
+}
+
 function TeamMembers() {
   const t = useTranslations('Team');
   const { data: teamData, mutate: refreshTeam } = useSWR<TeamDataWithMembers>('/api/team', fetcher);
@@ -110,80 +183,34 @@ function TeamMembers() {
     return result;
   }, {});
 
-  const getUserDisplayName = (user: PublicUser) => {
-    return user.name || user.email || t('unknownUser');
-  };
-
   if (!teamData?.teamMembers?.length) {
     return (
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle>{t('members')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">{t('noMembers')}</p>
-        </CardContent>
-      </Card>
+      <MembersCard>
+        <p className="text-muted-foreground">{t('noMembers')}</p>
+      </MembersCard>
     );
   }
 
   return (
-    <Card className="mb-8">
-      <CardHeader>
-        <CardTitle>{t('members')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ul className="space-y-4">
-          {teamData.teamMembers.map((member) => (
-            <li key={member.id} className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <Avatar>
-                  {/* 
-                    This app doesn't save profile images, but here
-                    is how you'd show them:
-
-                    <AvatarImage
-                      src={member.user.image || ''}
-                      alt={getUserDisplayName(member.user)}
-                    />
-                  */}
-                  <AvatarFallback>
-                    {getUserDisplayName(member.user)
-                      .split(' ')
-                      .map((n) => n[0])
-                      .join('')}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-medium">
-                    {getUserDisplayName(member.user)}
-                  </p>
-                </div>
-              </div>
-              {isLeader && member.peopleRolesId !== user?.id ? (
-                <form action={removeAction}>
-                  <input type="hidden" name="memberId" value={member.id} />
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    size="sm"
-                    disabled={isRemovePending}
-                  >
-                    {isRemovePending ? t('removing') : t('remove')}
-                  </Button>
-                </form>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-        {removeState?.error && (
-          <p className="text-red-500 mt-4">{removeState.error}</p>
-        )}
-        {removeState?.success && (
-          <p className="text-green-500 mt-4">{removeState.success}</p>
-        )}
-      </CardContent>
-    </Card>
+    <MembersCard>
+      <ul className="space-y-4">
+        {teamData.teamMembers.map((member) => (
+          <MemberRow
+            key={member.id}
+            member={member}
+            canRemove={!!isLeader && member.peopleRolesId !== user?.id}
+            removeAction={removeAction}
+            isRemovePending={isRemovePending}
+          />
+        ))}
+      </ul>
+      {removeState?.error && (
+        <p className="text-red-500 mt-4">{removeState.error}</p>
+      )}
+      {removeState?.success && (
+        <p className="text-green-500 mt-4">{removeState.success}</p>
+      )}
+    </MembersCard>
   );
 }
 
@@ -195,6 +222,48 @@ function InviteTeamMemberSkeleton() {
         <CardTitle>{t('invite')}</CardTitle>
       </CardHeader>
     </Card>
+  );
+}
+
+function InviteEmailField({ disabled }: { disabled: boolean }) {
+  const t = useTranslations('Team');
+  return (
+    <div>
+      <Label htmlFor="email" className="mb-2">
+        {t('email')}
+      </Label>
+      <Input
+        id="email"
+        name="email"
+        type="email"
+        placeholder={t('emailPlaceholder')}
+        required
+        disabled={disabled}
+      />
+    </div>
+  );
+}
+
+function InviteSubmitButton({ isPending, disabled }: { isPending: boolean; disabled: boolean }) {
+  const t = useTranslations('Team');
+  return (
+    <Button
+      type="submit"
+      className="bg-orange-500 hover:bg-orange-600 text-white"
+      disabled={isPending || disabled}
+    >
+      {isPending ? (
+        <>
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          {t('inviting')}
+        </>
+      ) : (
+        <>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          {t('inviteMember')}
+        </>
+      )}
+    </Button>
   );
 }
 
@@ -214,42 +283,14 @@ function InviteTeamMember() {
       </CardHeader>
       <CardContent>
         <form action={inviteAction} className="space-y-4">
-          <div>
-            <Label htmlFor="email" className="mb-2">
-              {t('email')}
-            </Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              placeholder={t('emailPlaceholder')}
-              required
-              disabled={!isLeader}
-            />
-          </div>
+          <InviteEmailField disabled={!isLeader} />
           {inviteState?.error && (
             <p className="text-red-500">{inviteState.error}</p>
           )}
           {inviteState?.success && (
             <p className="text-green-500">{inviteState.success}</p>
           )}
-          <Button
-            type="submit"
-            className="bg-orange-500 hover:bg-orange-600 text-white"
-            disabled={isInvitePending || !isLeader}
-          >
-            {isInvitePending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t('inviting')}
-              </>
-            ) : (
-              <>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                {t('inviteMember')}
-              </>
-            )}
-          </Button>
+          <InviteSubmitButton isPending={isInvitePending} disabled={!isLeader} />
         </form>
       </CardContent>
       {!isLeader && (

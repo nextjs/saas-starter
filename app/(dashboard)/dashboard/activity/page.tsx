@@ -43,6 +43,20 @@ function getRelativeTime(date: Date, locale: string) {
   return date.toLocaleDateString(locale);
 }
 
+function EmptyActivity({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center text-center py-12">
+      <AlertCircle className="h-12 w-12 text-orange-500 mb-4" />
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-2">
+        {title}
+      </h3>
+      <p className="text-sm text-gray-500 dark:text-muted-foreground max-w-sm">
+        {description}
+      </p>
+    </div>
+  );
+}
+
 export default async function ActivityPage() {
   const logs = await getActivityLogs();
   const t = await getTranslations('Activity');
@@ -84,15 +98,7 @@ export default async function ActivityPage() {
               })}
             </ul>
           ) : (
-            <div className="flex flex-col items-center justify-center text-center py-12">
-              <AlertCircle className="h-12 w-12 text-orange-500 mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-2">
-                {t('empty')}
-              </h3>
-              <p className="text-sm text-gray-500 dark:text-muted-foreground max-w-sm">
-                {t('emptyDescription')}
-              </p>
-            </div>
+            <EmptyActivity title={t('empty')} description={t('emptyDescription')} />
           )}
         </CardContent>
       </Card>

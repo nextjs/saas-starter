@@ -77,70 +77,67 @@ export async function createCheckoutSession({
   redirect(session.url!);
 }
 
+const portalFeatures = (
+  productId: string,
+  priceIds: string[]
+): Stripe.BillingPortal.ConfigurationCreateParams.Features => ({
+  subscription_update: {
+    enabled: true,
+    default_allowed_updates: ['price', 'quantity', 'promotion_code'],
+    proration_behavior: 'create_prorations',
+    products: [{ product: productId, prices: priceIds }]
+  },
+  subscription_cancel: {
+    enabled: true,
+    mode: 'at_period_end',
+    cancellation_reason: {
+      enabled: true,
+      options: ['too_expensive', 'missing_features', 'switched_service', 'unused', 'other']
+    }
+  },
+  payment_method_update: {
+    enabled: true
+  }
+});
+
+const createPortalConfiguration = (stripeProductId: string) =>
+  Effect.gen(function* () {
+    const stripeClient = yield* StripeClient;
+
+    const product = yield* stripeClient.use((c) => c.products.retrieve(stripeProductId));
+    if (!product.active) {
+      return yield* new BillingConfigError({
+        message: "Team's product is not active in Stripe"
+      });
+    }
+
+    const prices = yield* stripeClient.use((c) =>
+      c.prices.list({ product: product.id, active: true })
+    );
+    if (prices.data.length === 0) {
+      return yield* new BillingConfigError({
+        message: "No active prices found for the team's product"
+      });
+    }
+
+    return yield* stripeClient.use((c) =>
+      c.billingPortal.configurations.create({
+        business_profile: {
+          headline: 'Manage your subscription'
+        },
+        features: portalFeatures(product.id, prices.data.map((price) => price.id))
+      })
+    );
+  });
+
 const portalSessionEffect = (team: Team & { stripeCustomerId: string; stripeProductId: string }) =>
   Effect.gen(function* () {
     const stripeClient = yield* StripeClient;
 
-    let configuration: Stripe.BillingPortal.Configuration;
     const configurations = yield* stripeClient.use((c) => c.billingPortal.configurations.list());
-
-    if (configurations.data.length > 0) {
-      configuration = configurations.data[0];
-    } else {
-      const product = yield* stripeClient.use((c) => c.products.retrieve(team.stripeProductId));
-      if (!product.active) {
-        return yield* new BillingConfigError({
-          message: "Team's product is not active in Stripe"
-        });
-      }
-
-      const prices = yield* stripeClient.use((c) =>
-        c.prices.list({ product: product.id, active: true })
-      );
-      if (prices.data.length === 0) {
-        return yield* new BillingConfigError({
-          message: "No active prices found for the team's product"
-        });
-      }
-
-      configuration = yield* stripeClient.use((c) =>
-        c.billingPortal.configurations.create({
-          business_profile: {
-            headline: 'Manage your subscription'
-          },
-          features: {
-            subscription_update: {
-              enabled: true,
-              default_allowed_updates: ['price', 'quantity', 'promotion_code'],
-              proration_behavior: 'create_prorations',
-              products: [
-                {
-                  product: product.id,
-                  prices: prices.data.map((price) => price.id)
-                }
-              ]
-            },
-            subscription_cancel: {
-              enabled: true,
-              mode: 'at_period_end',
-              cancellation_reason: {
-                enabled: true,
-                options: [
-                  'too_expensive',
-                  'missing_features',
-                  'switched_service',
-                  'unused',
-                  'other'
-                ]
-              }
-            },
-            payment_method_update: {
-              enabled: true
-            }
-          }
-        })
-      );
-    }
+    const configuration = configurations.data.length > 0
+      ? configurations.data[0]
+      : yield* createPortalConfiguration(team.stripeProductId);
 
     return yield* stripeClient.use((c) =>
       c.billingPortal.sessions.create({
