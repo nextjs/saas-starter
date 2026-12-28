@@ -45,7 +45,7 @@ async function logActivity(
 }
 
 const signInSchema = z.object({
-  email: z.string().email().min(3).max(255),
+  email: z.string().trim().email().min(3).max(255).toLowerCase(),
   password: z.string().min(8).max(100)
 });
 
@@ -60,7 +60,7 @@ export const signIn = validatedAction(signInSchema, async (data, formData) => {
     .from(users)
     .leftJoin(teamMembers, eq(users.id, teamMembers.userId))
     .leftJoin(teams, eq(teamMembers.teamId, teams.id))
-    .where(eq(users.email, email))
+    .where(sql`lower(${users.email}) = ${email}`)
     .limit(1);
 
   if (userWithTeam.length === 0) {
@@ -101,7 +101,7 @@ export const signIn = validatedAction(signInSchema, async (data, formData) => {
 });
 
 const signUpSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email().toLowerCase(),
   password: z.string().min(8),
   inviteId: z.string().optional()
 });
@@ -112,7 +112,7 @@ export const signUp = validatedAction(signUpSchema, async (data, formData) => {
   const existingUser = await db
     .select()
     .from(users)
-    .where(eq(users.email, email))
+    .where(sql`lower(${users.email}) = ${email}`)
     .limit(1);
 
   if (existingUser.length > 0) {
@@ -153,7 +153,7 @@ export const signUp = validatedAction(signUpSchema, async (data, formData) => {
       .where(
         and(
           eq(invitations.id, parseInt(inviteId)),
-          eq(invitations.email, email),
+          sql`lower(${invitations.email}) = ${email}`,
           eq(invitations.status, 'pending')
         )
       )
@@ -340,7 +340,7 @@ export const deleteAccount = validatedActionWithUser(
 
 const updateAccountSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100),
-  email: z.string().email('Invalid email address')
+  email: z.string().trim().email('Invalid email address').toLowerCase()
 });
 
 export const updateAccount = validatedActionWithUser(
@@ -359,7 +359,7 @@ export const updateAccount = validatedActionWithUser(
 );
 
 const removeTeamMemberSchema = z.object({
-  memberId: z.number()
+  memberId: z.coerce.number().int().positive()
 });
 
 export const removeTeamMember = validatedActionWithUser(
@@ -392,7 +392,7 @@ export const removeTeamMember = validatedActionWithUser(
 );
 
 const inviteTeamMemberSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  email: z.string().trim().email('Invalid email address').toLowerCase(),
   role: z.enum(['member', 'owner'])
 });
 
@@ -411,7 +411,10 @@ export const inviteTeamMember = validatedActionWithUser(
       .from(users)
       .leftJoin(teamMembers, eq(users.id, teamMembers.userId))
       .where(
-        and(eq(users.email, email), eq(teamMembers.teamId, userWithTeam.teamId))
+        and(
+          sql`lower(${users.email}) = ${email}`,
+          eq(teamMembers.teamId, userWithTeam.teamId)
+        )
       )
       .limit(1);
 
@@ -425,7 +428,7 @@ export const inviteTeamMember = validatedActionWithUser(
       .from(invitations)
       .where(
         and(
-          eq(invitations.email, email),
+          sql`lower(${invitations.email}) = ${email}`,
           eq(invitations.teamId, userWithTeam.teamId),
           eq(invitations.status, 'pending')
         )
