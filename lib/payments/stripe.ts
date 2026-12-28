@@ -21,7 +21,9 @@ export async function createCheckoutSession({
   const user = await getUser();
 
   if (!team || !user) {
-    redirect(`/sign-up?redirect=checkout&priceId=${priceId}`);
+    redirect(
+      `/sign-up?redirect=checkout&priceId=${encodeURIComponent(priceId)}`
+    );
   }
 
   const session = await stripe.checkout.sessions.create({
